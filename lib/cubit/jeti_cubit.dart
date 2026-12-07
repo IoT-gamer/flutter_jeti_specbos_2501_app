@@ -7,6 +7,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_classic_bluetooth/flutter_classic_bluetooth.dart';
 
+import '../models/spectral_point.dart';
+
 part 'jet_state.dart';
 
 class JetiCubit extends Cubit<JetiState> {
@@ -277,6 +279,50 @@ class JetiCubit extends Cubit<JetiState> {
           }
         }
 
+        // Conditionally Query Radiometric Spectrum (*CALC:SPRAD 2)
+        List<SpectralPoint> newSpectrum = state.spectrum;
+        if (state.isSpectrumEnabled) {
+          _clearBuffer();
+          emit(state.copyWith(statusMessage: 'Querying Spectrum...'));
+          await _sendCommand("*CALC:SPRAD 2");
+          final spradResponse = await _readUntilETX();
+
+          if (spradResponse.isNotEmpty) {
+            final parsed = _parseSpectrum(spradResponse);
+            if (parsed.isNotEmpty) {
+              newSpectrum = parsed;
+            }
+          }
+        }
+
+        // Push parsed values to the UI
+        emit(
+          state.copyWith(
+            x: newX,
+            y: newY,
+            photometricY: newPhotoY,
+            cct: newCct,
+            flickerFrequency: newFlicker,
+            spectrum: newSpectrum,
+            lastUpdate: DateTime.now(),
+            statusMessage: state.isRecording ? 'Recording...' : 'Looping...',
+          ),
+        );
+
+        // Append to JSON buffer if recording is active
+        if (state.isRecording) {
+          _recordBuffer.add({
+            'timestamp': DateTime.now().toIso8601String(),
+            'x': newX,
+            'y': newY,
+            'photometricY': newPhotoY,
+            'cct': newCct,
+            'flickerFrequency': newFlicker,
+            if (state.isSpectrumEnabled && newSpectrum.isNotEmpty)
+              'spectrum': newSpectrum.map((p) => p.toJson()).toList(),
+          });
+        }
+
         // Push parsed values to the UI
         emit(
           state.copyWith(
@@ -362,6 +408,50 @@ class JetiCubit extends Cubit<JetiState> {
     } finally {
       _recordBuffer.clear();
     }
+  }
+
+  void setSpectrumEnabled(bool enabled) {
+    emit(state.copyWith(isSpectrumEnabled: enabled));
+  }
+
+  Future<String> _readUntilETX() async {
+    int timeout = 50; // 5.0 seconds maximum wait
+    const etx = '\x03';
+    while (timeout > 0 && _isLooping) {
+      final etxIndex = _rxBuffer.indexOf(etx);
+      if (etxIndex != -1) {
+        final payload = _rxBuffer.substring(0, etxIndex);
+        _rxBuffer = _rxBuffer.substring(etxIndex + 1);
+        return payload;
+      }
+      await Future.delayed(const Duration(milliseconds: 100));
+      timeout--;
+    }
+    return "";
+  }
+
+  List<SpectralPoint> _parseSpectrum(String raw) {
+    final points = <SpectralPoint>[];
+    final lines = raw.split(RegExp(r'[\r\n]+'));
+    for (final rawLine in lines) {
+      // Strip ACK (0x06), BELL (0x07), and other control chars while keeping tabs/spaces
+      final cleaned = rawLine
+          .replaceAll(RegExp(r'[\x00-\x08\x0B-\x1F]+'), '')
+          .trim();
+      if (cleaned.isEmpty) continue;
+
+      final parts = cleaned.split(RegExp(r'\s+'));
+      if (parts.length >= 2) {
+        final wavelength = double.tryParse(parts[0]);
+        final intensity = double.tryParse(parts[1]);
+        if (wavelength != null && intensity != null) {
+          points.add(
+            SpectralPoint(wavelength: wavelength, intensity: intensity),
+          );
+        }
+      }
+    }
+    return points;
   }
 
   void disconnect() {

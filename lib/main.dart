@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 
-import 'dashboard_screen.dart';
+import 'screens/dashboard_screen.dart';
 import 'cubit/jeti_cubit.dart';
 
 void main() {

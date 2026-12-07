@@ -3,8 +3,9 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'dart:math' as math;
 
-import 'cubit/jeti_cubit.dart';
+import '../cubit/jeti_cubit.dart';
 import 'chromaticity_screen.dart';
+import 'spectrum_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
   const DashboardScreen({super.key});
@@ -76,6 +77,21 @@ class DashboardScreen extends StatelessWidget {
                       builder: (_) => BlocProvider.value(
                         value: context.read<JetiCubit>(),
                         child: const ChromaticityScreen(),
+                      ),
+                    ),
+                  );
+                },
+              ),
+              IconButton(
+                icon: const Icon(Icons.show_chart),
+                tooltip: 'Spectral Plot',
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => BlocProvider.value(
+                        value: context.read<JetiCubit>(),
+                        child: const SpectrumScreen(),
                       ),
                     ),
                   );

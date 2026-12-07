@@ -9,6 +9,8 @@ class JetiState {
   final double cct;
   final double flickerFrequency;
   final bool isFlickerEnabled;
+  final bool isSpectrumEnabled;
+  final List<SpectralPoint> spectrum;
   final bool isRecording;
   final DateTime? lastUpdate;
   final String statusMessage;
@@ -21,13 +23,14 @@ class JetiState {
     this.photometricY = 0.0,
     this.cct = 0.0,
     this.flickerFrequency = 0.0,
-    this.isFlickerEnabled = false, // Default to false to keep loop fast
+    this.isFlickerEnabled = false,
+    this.isSpectrumEnabled = false,
+    this.spectrum = const [],
     this.isRecording = false,
     this.lastUpdate,
     this.statusMessage = 'Disconnected',
   });
 
-  // Calculate X and Z from xyY coordinates locally
   double get tristimulusX => y > 0 ? (x * photometricY) / y : 0;
   double get tristimulusZ => y > 0 ? ((1 - x - y) * photometricY) / y : 0;
 
@@ -40,6 +43,8 @@ class JetiState {
     double? cct,
     double? flickerFrequency,
     bool? isFlickerEnabled,
+    bool? isSpectrumEnabled,
+    List<SpectralPoint>? spectrum,
     bool? isRecording,
     DateTime? lastUpdate,
     String? statusMessage,
@@ -53,6 +58,8 @@ class JetiState {
       cct: cct ?? this.cct,
       flickerFrequency: flickerFrequency ?? this.flickerFrequency,
       isFlickerEnabled: isFlickerEnabled ?? this.isFlickerEnabled,
+      isSpectrumEnabled: isSpectrumEnabled ?? this.isSpectrumEnabled,
+      spectrum: spectrum ?? this.spectrum,
       isRecording: isRecording ?? this.isRecording,
       lastUpdate: lastUpdate ?? this.lastUpdate,
       statusMessage: statusMessage ?? this.statusMessage,

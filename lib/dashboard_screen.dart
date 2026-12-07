@@ -3,7 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import 'dart:math' as math;
 
-import 'jeti_cubit.dart';
+import 'cubit/jeti_cubit.dart';
 import 'chromaticity_screen.dart';
 
 class DashboardScreen extends StatelessWidget {
